@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מעבדת ביולוגיה - פלסמוליזה בתא צמח</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;700&display=swap');
+
+        body {
+            background-color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Assistant', sans-serif;
+        }
+
+        .beaker-container {
+            position: relative;
+            width: 400px;
+            height: 520px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* עיצוב הכוס הכימית */
+        .beaker {
+            position: absolute;
+            bottom: 20px;
+            width: 320px;
+            height: 420px;
+            border: 4px solid #94a3b8;
+            border-top: none;
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.05), rgba(255,255,255,0.2));
+            z-index: 5;
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.05);
+        }
+
+        .beaker::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -4px;
+            width: 328px;
+            height: 8px;
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+
+        /* נוזל התמיסה */
+        .liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 85%;
+            /* תכלת התחלתי */
+            background: rgba(186, 230, 253, 0.8);
+            border-bottom-left-radius: 34px;
+            border-bottom-right-radius: 34px;
+            transition: background 2.5s ease;
+        }
+
+        .liquid.hypertonic {
+            /* הופך לבהיר יותר לאחר הלחיצה */
+            background: rgba(224, 242, 254, 0.5);
+        }
+
+        /* עיצוב התא */
+        .cell-wrapper {
+            position: relative;
+            width: 220px;
+            height: 300px;
+            z-index: 10;
+        }
+
+        .svg-cell {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .wall-bg {
+            fill: #f0fdf4;
+            transition: fill 2.5s ease;
+        }
+        
+        .liquid-entered .wall-bg {
+            /* הרווח שנחשף מתמלא בתמיסה החיצונית הבהירה */
+            fill: rgba(224, 242, 254, 0.7);
+        }
+
+        .wall-stroke {
+            fill: none;
+            stroke: #164e63;
+            stroke-width: 12;
+            stroke-linejoin: round;
+        }
+
+        /* קרום התא - צהוב בולט */
+        .membrane {
+            fill: rgba(254, 240, 138, 0.4);
+            stroke: #eab308; /* צהוב */
+            stroke-width: 4;
+            /* אנימציה אטית של 12 שניות לניתוק */
+            transition: d 12s cubic-bezier(0.4, 0, 0.2, 1), fill 12s, stroke 12s;
+        }
+
+        /* חלולית אורגנית */
+        .vacuole {
+            fill: #bae6fd;
+            stroke: #0ea5e9;
+            stroke-width: 1.5;
+            transition: d 12s cubic-bezier(0.4, 0, 0.2, 1), opacity 12s;
+        }
+
+        .organelle-group {
+            transition: transform 12s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* כפתורי שליטה */
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        #btn-start { background: #166534; color: white; }
+        #btn-start:hover { background: #14532d; transform: translateY(-2px); }
+        #btn-start:disabled { opacity: 0; pointer-events: none; }
+
+        #btn-reset { background: #ef4444; color: white; display: none; }
+        #btn-reset:hover { background: #dc2626; transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+
+    <div id="main-container" class="beaker-container">
+        <!-- כוס ונוזל -->
+        <div class="beaker">
+            <div id="liquid" class="liquid"></div>
+        </div>
+
+        <!-- תא הצמח (SVG) -->
+        <div class="cell-wrapper">
+            <svg class="svg-cell" viewBox="0 0 200 280">
+                <defs>
+                    <radialGradient id="grad-nucleus" cx="30%" cy="30%" r="50%">
+                        <stop offset="0%" style="stop-color:#d8b4fe" />
+                        <stop offset="100%" style="stop-color:#7e22ce" />
+                    </radialGradient>
+                </defs>
+
+                <!-- דופן התא -->
+                <rect class="wall-bg" x="10" y="10" width="180" height="260" rx="35" ry="35" />
+                <rect class="wall-stroke" x="10" y="10" width="180" height="260" rx="35" ry="35" />
+
+                <!-- קרום התא - צהוב - מתחיל צמוד לדופן -->
+                <path id="membrane" class="membrane" 
+                      d="M45,10 H155 A35,35 0 0 1 190,45 V235 A35,35 0 0 1 155,270 H45 A35,35 0 0 1 10,235 V45 A35,35 0 0 1 45,10 Z" />
+
+                <!-- חלולית אורגנית -->
+                <path id="vacuole" class="vacuole" 
+                      d="M40,50 C40,25 160,25 160,50 C175,100 175,180 160,230 C160,255 40,255 40,230 C25,180 25,100 40,50 Z" />
+
+                <!-- אברונים הנעים עם הפרוטופלסט -->
+                <g id="organelles" class="organelle-group">
+                    <!-- גרעין -->
+                    <circle fill="url(#grad-nucleus)" cx="60" cy="90" r="18" />
+                    <!-- כלורופלסטים -->
+                    <ellipse fill="#22c55e" cx="150" cy="70" rx="12" ry="7" transform="rotate(15, 150, 70)" />
+                    <ellipse fill="#22c55e" cx="155" cy="180" rx="12" ry="7" transform="rotate(-10, 155, 180)" />
+                    <ellipse fill="#22c55e" cx="50" cy="210" rx="12" ry="7" transform="rotate(30, 50, 210)" />
+                    <!-- מיטוכונדריה -->
+                    <ellipse fill="#f97316" cx="110" cy="60" rx="8" ry="4" />
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <!-- כפתורי בקרה -->
+    <div class="controls">
+        <button id="btn-start" class="btn" onclick="startSimulation()">הכנס לתמיסה</button>
+        <button id="btn-reset" class="btn" onclick="resetSimulation()">התחל מחדש</button>
+    </div>
+
+    <script>
+        const membrane = document.getElementById('membrane');
+        const vacuole = document.getElementById('vacuole');
+        const liquid = document.getElementById('liquid');
+        const container = document.getElementById('main-container');
+        const organelles = document.getElementById('organelles');
+        const btnStart = document.getElementById('btn-start');
+        const btnReset = document.getElementById('btn-reset');
+
+        // מצב התחלתי - טורגור מלא
+        const d_init = "M45,10 H155 A35,35 0 0 1 190,45 V235 A35,35 0 0 1 155,270 H45 A35,35 0 0 1 10,235 V45 A35,35 0 0 1 45,10 Z";
+        const v_init = "M40,50 C40,25 160,25 160,50 C175,100 175,180 160,230 C160,255 40,255 40,230 C25,180 25,100 40,50 Z";
+
+        // מצב פלסמוליזה - התכווצות קעורה (הקרום נשאר מחובר בפינות)
+        const d_plasmolyzed = "M45,10 C80,60 120,60 155,10 C140,100 130,200 190,235 C140,210 60,210 10,235 C50,200 60,100 45,10 Z";
+        const v_plasmolyzed = "M85,110 C100,90 130,90 145,120 C155,155 135,190 115,200 C85,210 65,180 85,110 Z";
+
+        function startSimulation() {
+            // שינוי ריכוז התמיסה (ויזואלית הופכת לבהירה יותר)
+            liquid.classList.add('hypertonic');
+            container.classList.add('liquid-entered');
+            
+            // אנימציית התנתקות הקרום הצהוב
+            membrane.setAttribute('d', d_plasmolyzed);
+            membrane.style.fill = "rgba(254, 240, 138, 0.8)";
+            membrane.style.stroke = "#ca8a04"; /* גוון כהה יותר להדגשה */
+            
+            // כיווץ הדרגתי של החלולית
+            vacuole.setAttribute('d', v_plasmolyzed);
+            vacuole.style.opacity = "0.5";
+            
+            // תנועת האברונים למרכז הפרוטופלסט המצטמצם
+            organelles.style.transform = "translate(10px, 45px) scale(0.75)";
+            
+            btnStart.disabled = true;
+            
+            // הופעת לחצן האיפוס לאחר תחילת התנועה
+            setTimeout(() => {
+                btnReset.style.display = "block";
+            }, 1500);
+        }
+
+        function resetSimulation() {
+            // איפוס הסביבה
+            liquid.classList.remove('hypertonic');
+            container.classList.remove('liquid-entered');
+            
+            // איפוס מבנה התא
+            membrane.setAttribute('d', d_init);
+            membrane.style.fill = "rgba(254, 240, 138, 0.4)";
+            membrane.style.stroke = "#eab308";
+            
+            vacuole.setAttribute('d', v_init);
+            vacuole.style.opacity = "1";
+            
+            organelles.style.transform = "translate(0, 0) scale(1)";
+            
+            btnStart.disabled = false;
+            btnReset.style.display = "none";
+        }
+    </script>
+</body>
+</html>
